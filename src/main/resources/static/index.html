@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8" />
+    <title>Course Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5fb;
+            margin: 0;
+        }
+
+        header {
+            background: #ffffff;
+            padding: 18px 24px;
+            border-bottom: 1px solid #e5e5e5;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 25px auto;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        form {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input, button {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #dcdcdc;
+            font-size: 14px;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            background: #4f8cff;
+            color: white;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #3b72d8;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #ededed;
+            text-align: left;
+        }
+
+        .actions button {
+            margin-right: 6px;
+            background: #ff6b6b;
+        }
+
+        .actions button.edit {
+            background: #38b36b;
+        }
+
+        .message {
+            margin-top: 10px;
+            color: #2f5a2f;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>Course Management App</header>
+
+<div class="container">
+    <h2>Add / Update Course</h2>
+
+    <form id="courseForm">
+        <input type="hidden" id="courseId">
+
+        <input type="text" id="name" placeholder="Course Name" required />
+        <input type="text" id="duration" placeholder="Duration (e.g., 3 months)" required />
+
+        <button type="submit">Save Course</button>
+    </form>
+
+    <div class="message" id="msg"></div>
+
+    <h2>All Courses</h2>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Duration</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody id="courseTableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8090/courses";
+    const form = document.getElementById("courseForm");
+    const tableBody = document.getElementById("courseTableBody");
+    const msg = document.getElementById("msg");
+
+    window.onload = loadCourses;
+
+    async function loadCourses() {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        tableBody.innerHTML = "";
+
+        data.forEach(c => {
+            tableBody.innerHTML += `
+        <tr>
+          <td>${c.name}</td>
+          <td>${c.duration}</td>
+          <td class="actions">
+            <button class="edit" onclick="editCourse(${c.id}, '${c.name}', '${c.duration}')">Edit</button>
+            <button onclick="deleteCourse(${c.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+        });
+    }
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const id = document.getElementById("courseId").value;
+
+        const course = {
+            name: document.getElementById("name").value,
+            duration: document.getElementById("duration").value
+        };
+
+        const method = id ? "PUT" : "POST";
+        const url = id ? `${API_URL}/${id}` : API_URL;
+
+        const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(course)
+        });
+
+        msg.innerText = await res.text();
+        form.reset();
+        loadCourses();
+    });
+
+    function editCourse(id, name, duration) {
+        document.getElementById("courseId").value = id;
+        document.getElementById("name").value = name;
+        document.getElementById("duration").value = duration;
+    }
+
+    async function deleteCourse(id) {
+        const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        msg.innerText = await res.text();
+        loadCourses();
+    }
+</script>
+
+</body>
+</html>
